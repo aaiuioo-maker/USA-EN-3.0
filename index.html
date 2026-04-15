@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="米国郵便チェッカー">
+<title>米国郵便チェッカー</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0a0f1e;--surface:#111827;--surface2:#1a2338;--border:#2a3a5c;
+  --text:#e8edf5;--text2:#8899bb;--text3:#4a5a7a;
+  --accent:#4f8ef7;--green:#22c98a;--amber:#f5a623;--red:#e85555;
+  --radius:16px;
+  --safe-top:env(safe-area-inset-top,20px);
+  --safe-bottom:env(safe-area-inset-bottom,20px);
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,'Hiragino Sans',sans-serif;overflow:hidden}
+.app{display:flex;flex-direction:column;height:100vh;max-width:430px;margin:0 auto}
+
+/* ===== OPENING ===== */
+#opening{position:absolute;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0a0f1e;padding:32px 24px;max-width:430px;margin:0 auto}
+#opening.hide{animation:fadeOut .6s forwards}
+@keyframes fadeOut{to{opacity:0;pointer-events:none}}
+.op-flag{width:100%;max-width:280px;margin-bottom:20px;border-radius:8px;overflow:hidden;box-shadow:0 0 40px rgba(79,142,247,.25)}
+.op-flag svg{display:block;width:100%}
+.op-trump{font-size:100px;line-height:1;margin-bottom:4px;animation:bob 2s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.op-title{font-size:22px;font-weight:700;color:#e8edf5;letter-spacing:.04em;margin-bottom:4px;text-align:center}
+.op-sub{font-size:13px;color:#8899bb;margin-bottom:28px;text-align:center}
+.op-btn{padding:16px 48px;background:var(--accent);color:#fff;font-size:17px;font-weight:700;border:none;border-radius:50px;cursor:pointer;font-family:inherit;letter-spacing:.04em;box-shadow:0 0 24px rgba(79,142,247,.4);animation:glow 2s ease-in-out infinite;-webkit-appearance:none}
+@keyframes glow{0%,100%{box-shadow:0 0 20px rgba(79,142,247,.4)}50%{box-shadow:0 0 40px rgba(79,142,247,.8)}}
+.op-btn:active{transform:scale(.96)}
+.header{padding:calc(var(--safe-top) + 10px) 20px 10px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.header-title{font-size:15px;font-weight:600}
+.rate-chip{display:flex;align-items:center;gap:5px;font-size:12px;background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:5px 11px;cursor:pointer}
+.rate-dot{width:6px;height:6px;border-radius:50%;background:var(--text3);flex-shrink:0;transition:background .4s}
+.rate-dot.ok{background:var(--green)}
+.rate-dot.loading{background:var(--amber);animation:pulse 1s infinite}
+.rate-dot.err{background:var(--red)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.chip-val{font-weight:600;color:var(--text)}
+.chip-lbl{color:var(--text3)}
+.tabbar{display:flex;background:var(--surface);border-top:1px solid var(--border);padding-bottom:var(--safe-bottom);flex-shrink:0}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 0;cursor:pointer;color:var(--text3);font-size:10px;transition:color .2s}
+.tab.active{color:var(--accent)}
+.tab svg{width:22px;height:22px}
+.screens{flex:1;overflow:hidden;position:relative}
+.screen{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px;opacity:0;pointer-events:none;transition:opacity .2s}
+.screen.active{opacity:1;pointer-events:all}
+.track{display:flex;gap:5px;margin-bottom:16px}
+.pip{height:3px;flex:1;border-radius:2px;background:var(--border);transition:background .3s}
+.pip.done{background:var(--green)}
+.pip.active{background:var(--accent)}
+.q-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:12px}
+.q-step{font-size:11px;font-weight:600;letter-spacing:.08em;color:var(--text3);margin-bottom:6px}
+.q-text{font-size:17px;font-weight:600;line-height:1.45;margin-bottom:6px}
+.q-sub{font-size:13px;color:var(--text2);line-height:1.6}
+.btn-row{display:flex;gap:10px;margin-bottom:12px}
+.btn{flex:1;padding:14px;border-radius:12px;border:none;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;transition:transform .1s;-webkit-appearance:none}
+.btn:active{transform:scale(.96)}
+.btn-yes{background:var(--green);color:#03200f}
+.btn-no{background:var(--surface2);color:var(--text2);border:1px solid var(--border)}
+.hlist{margin-bottom:14px}
+.hrow{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px}
+.hrow:last-child{border-bottom:none}
+.hq{color:var(--text2);flex:1;padding-right:10px;line-height:1.4}
+.ha{font-weight:600}
+.ha.yes{color:var(--green)}
+.ha.no{color:var(--red)}
+.rcard{border-radius:var(--radius);padding:18px;margin-bottom:12px}
+.rcard.ok{background:#0b2a1e;border:1px solid #1a5a3a}
+.rcard.warn{background:#1f1700;border:1px solid #5a3a00}
+.rcard.steps{background:#0a1628;border:1px solid #1a3060}
+.rbadge{display:inline-flex;font-size:11px;font-weight:700;letter-spacing:.07em;border-radius:6px;padding:3px 9px;margin-bottom:8px}
+.rbadge.ok{background:#0d3a25;color:#22c98a}
+.rbadge.warn{background:#2a1a00;color:#f5a623}
+.rbadge.steps{background:#0d1f42;color:#4f8ef7}
+.rtitle{font-size:17px;font-weight:700;margin-bottom:6px}
+.rtitle.ok{color:#b0f0d5}
+.rtitle.warn{color:#ffd080}
+.rtitle.steps{color:#a0c4ff}
+.rbody{font-size:14px;line-height:1.7;color:var(--text2)}
+.srow{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px}
+.snum{min-width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.stext{font-size:14px;color:#a0c4ff;line-height:1.6}
+.rnote{font-size:12px;color:var(--text3);border-top:1px solid var(--border);padding-top:10px;margin-top:10px;line-height:1.6}
+.reset-btn{width:100%;padding:14px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;color:var(--text2);font-size:15px;font-weight:500;cursor:pointer;font-family:inherit}
+.reset-btn:active{background:var(--border)}
+.fx-rate-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:8px 12px;margin-bottom:7px}
+.fx-rate-row{display:flex;align-items:center;gap:8px}
+.fx-rate-label{font-size:12px;color:var(--text3);white-space:nowrap}
+.fx-rate-input{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:34px;font-weight:700;color:var(--text);font-family:inherit;outline:none;text-align:right;width:0;min-width:0;-webkit-appearance:none}
+.fx-rate-input:focus{border-color:var(--accent)}
+.fx-unit{font-size:13px;color:var(--text3)}
+.fx-updated{font-size:10px;color:var(--text3);margin-top:3px;text-align:right;min-height:13px}
+.dir-row{display:flex;gap:8px;margin-bottom:7px}
+.dir-btn{flex:1;padding:9px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);font-size:13px;font-weight:500;color:var(--text2);cursor:pointer;font-family:inherit;transition:background .15s,color .15s,border-color .15s;-webkit-appearance:none}
+.dir-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.fx-amount-wrap{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:6px 12px;margin-bottom:6px;text-align:center}
+.fx-dir-label{font-size:10px;color:var(--text3);margin-bottom:1px}
+.fx-amount-disp{font-size:36px;font-weight:700;color:var(--text);min-height:40px;line-height:1.1;word-break:break-all}
+.fx-amount-disp.empty{color:var(--text3)}
+.fx-amount-wrap.has-value{border-color:var(--accent)}
+.fx-result-card{background:var(--surface2);border:1px solid var(--accent);border-radius:var(--radius);padding:6px 12px;text-align:center;margin-bottom:7px}
+.fx-result-label{font-size:10px;color:var(--text3);margin-bottom:0}
+.fx-result-amount{font-size:32px;font-weight:700;color:var(--accent)}
+.fx-result-unit{font-size:13px;color:var(--text2);margin-left:4px}
+.numpad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+.np{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:11px;font-size:22px;font-weight:500;color:var(--text);cursor:pointer;font-family:inherit;-webkit-appearance:none;transition:background .1s}
+.np:active{background:var(--border)}
+.np.del{color:var(--text2);font-size:18px}
+.np.clr{color:var(--red);font-size:13px;font-weight:600}
+.thr-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;margin-bottom:8px}
+.thr-lbl{font-size:11px;font-weight:600;letter-spacing:.07em;color:var(--text3);margin-bottom:6px}
+.thr-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)}
+.thr-row:last-child{border-bottom:none}
+.thr-name{font-size:12px;color:var(--text2);line-height:1.3}
+.thr-vals{text-align:right;flex-shrink:0;margin-left:8px}
+.thr-jpy-val{font-size:30px;font-weight:700}
+.thr-jpy-val.t100{color:var(--amber)}
+.thr-jpy-val.t800{color:var(--red)}
+.thr-sub{font-size:11px;color:var(--text3)}
+.jrow{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-radius:10px;margin-top:0}
+.jrow.under{background:#0b2a1e;border:1px solid #1a5a3a}
+.jrow.mid{background:#1f1700;border:1px solid #5a3a00}
+.jrow.over{background:#0a1628;border:1px solid #1a3060}
+.jlabel{font-size:13px;font-weight:500}
+.jlabel.under{color:#b0f0d5}
+.jlabel.mid{color:#ffd080}
+.jlabel.over{color:#a0c4ff}
+.jbadge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px}
+.jbadge.under{background:#0d3a25;color:#22c98a}
+.jbadge.mid{background:#2a1a00;color:#f5a623}
+.jbadge.over{background:#0d1f42;color:#4f8ef7}
+</style>
+</head>
+<body>
+<!-- OPENING -->
+<div id="opening">
+  <div class="op-flag">
+    <svg viewBox="0 0 190 100" xmlns="http://www.w3.org/2000/svg">
+      <!-- 13 stripes -->
+      <rect width="190" height="100" fill="#B22234"/>
+      <rect y="7.69" width="190" height="7.69" fill="#fff"/>
+      <rect y="15.38" width="190" height="7.69" fill="#B22234"/>
+      <rect y="23.08" width="190" height="7.69" fill="#fff"/>
+      <rect y="30.77" width="190" height="7.69" fill="#B22234"/>
+      <rect y="38.46" width="190" height="7.69" fill="#fff"/>
+      <rect y="46.15" width="190" height="7.69" fill="#B22234"/>
+      <rect y="53.85" width="190" height="7.69" fill="#fff"/>
+      <rect y="61.54" width="190" height="7.69" fill="#B22234"/>
+      <rect y="69.23" width="190" height="7.69" fill="#fff"/>
+      <rect y="76.92" width="190" height="7.69" fill="#B22234"/>
+      <rect y="84.62" width="190" height="7.69" fill="#fff"/>
+      <!-- canton -->
+      <rect width="76" height="53.85" fill="#3C3B6E"/>
+      <!-- stars 9 rows simplified as dots -->
+      <g fill="#fff">
+        <circle cx="7" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="31" cy="5" r="2"/><circle cx="43" cy="5" r="2"/><circle cx="55" cy="5" r="2"/><circle cx="67" cy="5" r="2"/>
+        <circle cx="13" cy="11" r="2"/><circle cx="25" cy="11" r="2"/><circle cx="37" cy="11" r="2"/><circle cx="49" cy="11" r="2"/><circle cx="61" cy="11" r="2"/>
+        <circle cx="7" cy="17" r="2"/><circle cx="19" cy="17" r="2"/><circle cx="31" cy="17" r="2"/><circle cx="43" cy="17" r="2"/><circle cx="55" cy="17" r="2"/><circle cx="67" cy="17" r="2"/>
+        <circle cx="13" cy="23" r="2"/><circle cx="25" cy="23" r="2"/><circle cx="37" cy="23" r="2"/><circle cx="49" cy="23" r="2"/><circle cx="61" cy="23" r="2"/>
+        <circle cx="7" cy="29" r="2"/><circle cx="19" cy="29" r="2"/><circle cx="31" cy="29" r="2"/><circle cx="43" cy="29" r="2"/><circle cx="55" cy="29" r="2"/><circle cx="67" cy="29" r="2"/>
+        <circle cx="13" cy="35" r="2"/><circle cx="25" cy="35" r="2"/><circle cx="37" cy="35" r="2"/><circle cx="49" cy="35" r="2"/><circle cx="61" cy="35" r="2"/>
+        <circle cx="7" cy="41" r="2"/><circle cx="19" cy="41" r="2"/><circle cx="31" cy="41" r="2"/><circle cx="43" cy="41" r="2"/><circle cx="55" cy="41" r="2"/><circle cx="67" cy="41" r="2"/>
+        <circle cx="13" cy="47" r="2"/><circle cx="25" cy="47" r="2"/><circle cx="37" cy="47" r="2"/><circle cx="49" cy="47" r="2"/><circle cx="61" cy="47" r="2"/>
+        <circle cx="7" cy="53" r="2"/><circle cx="19" cy="53" r="2"/><circle cx="31" cy="53" r="2"/><circle cx="43" cy="53" r="2"/><circle cx="55" cy="53" r="2"/><circle cx="67" cy="53" r="2"/>
+      </g>
+    </svg>
+  </div>
+  <!-- Trump pixel character (SVG) -->
+  <svg width="110" height="130" viewBox="0 0 22 26" xmlns="http://www.w3.org/2000/svg" style="image-rendering:pixelated;margin-bottom:8px;animation:bob 2s ease-in-out infinite">
+    <!-- hair (blond) -->
+    <rect x="4" y="1" width="14" height="3" fill="#f0c040"/>
+    <rect x="3" y="2" width="2" height="4" fill="#f0c040"/>
+    <rect x="17" y="2" width="2" height="3" fill="#f0c040"/>
+    <!-- face -->
+    <rect x="4" y="4" width="14" height="11" fill="#f4a460"/>
+    <!-- eyes -->
+    <rect x="7" y="7" width="2" height="2" fill="#2a1a00"/>
+    <rect x="13" y="7" width="2" height="2" fill="#2a1a00"/>
+    <!-- mouth smile -->
+    <rect x="7" y="12" width="8" height="1" fill="#cc4444"/>
+    <rect x="6" y="11" width="2" height="1" fill="#cc4444"/>
+    <rect x="14" y="11" width="2" height="1" fill="#cc4444"/>
+    <!-- suit (dark blue) -->
+    <rect x="4" y="15" width="14" height="9" fill="#1a2a5a"/>
+    <!-- tie (red) -->
+    <rect x="10" y="15" width="2" height="9" fill="#cc2222"/>
+    <rect x="9" y="15" width="4" height="2" fill="#cc2222"/>
+    <!-- arms -->
+    <rect x="1" y="15" width="3" height="7" fill="#1a2a5a"/>
+    <rect x="18" y="15" width="3" height="7" fill="#1a2a5a"/>
+    <!-- hands -->
+    <rect x="1" y="22" width="3" height="2" fill="#f4a460"/>
+    <rect x="18" y="22" width="3" height="2" fill="#f4a460"/>
+    <!-- legs -->
+    <rect x="5" y="24" width="4" height="2" fill="#111"/>
+    <rect x="13" y="24" width="4" height="2" fill="#111"/>
+    <!-- MAGA hat -->
+    <rect x="4" y="1" width="14" height="2" fill="#cc2222"/>
+    <rect x="5" y="0" width="12" height="1" fill="#cc2222"/>
+    <rect x="4" y="3" width="2" height="1" fill="#cc2222"/>
+    <rect x="6" y="2" width="6" height="1" fill="#fff"/>
+  </svg>
+  <div class="op-title">🇺🇸 米国郵便チェッカー</div>
+  <div class="op-sub">関税・引受ルール対応版</div>
+  <button class="op-btn" onclick="startApp()">START ▶</button>
+</div>
+<div class="app">
+  <div class="header">
+    <div class="header-title">&#x1F1FA;&#x1F1F8; 米国郵便チェッカー</div>
+    <div class="rate-chip" onclick="fetchRate()">
+      <div class="rate-dot loading" id="rdot"></div>
+      <span class="chip-val" id="chipval">取得中</span>
+      <span class="chip-lbl">円/ドル</span>
+    </div>
+  </div>
+
+  <div class="screens">
+    <div class="screen active" id="screen-flow">
+      <div class="track" id="progress"></div>
+      <div id="history-wrap"></div>
+      <div id="flow-main"></div>
+    </div>
+    <div class="screen" id="screen-fx">
+      <div class="fx-rate-card">
+        <div class="fx-rate-row">
+          <span class="fx-rate-label">1ドル =</span>
+          <input class="fx-rate-input" id="rate-input" type="number" inputmode="decimal" placeholder="---">
+          <span class="fx-unit">円</span>
+        </div>
+        <div class="fx-updated" id="rate-updated"></div>
+      </div>
+      <div class="thr-card">
+        <div class="thr-lbl">引受基準（円換算）</div>
+        <div class="thr-row">
+          <span class="thr-name">100ドル　個人間贈答品の免税上限</span>
+          <div class="thr-vals">
+            <div class="thr-jpy-val t100" id="thr100">&#x2014;</div>
+            <div class="thr-sub">円</div>
+          </div>
+        </div>
+        <div class="thr-row">
+          <span class="thr-name">800ドル　デミニミス上限</span>
+          <div class="thr-vals">
+            <div class="thr-jpy-val t800" id="thr800">&#x2014;</div>
+            <div class="thr-sub">円</div>
+          </div>
+        </div>
+      </div>
+      <div class="dir-row">
+        <button class="dir-btn active" id="dir-jpy" onclick="setDir('jpy')">円 → ドル</button>
+        <button class="dir-btn" id="dir-usd" onclick="setDir('usd')">ドル → 円</button>
+      </div>
+      <div class="fx-amount-wrap" id="amount-wrap">
+        <div class="fx-dir-label" id="dir-label">円を入力</div>
+        <div class="fx-amount-disp empty" id="amount-disp">0</div>
+      </div>
+      <div class="fx-result-card">
+        <div class="fx-result-label" id="res-label">ドル換算</div>
+        <span class="fx-result-amount" id="res-amount">&#x2014;</span>
+        <span class="fx-result-unit" id="res-unit">ドル</span>
+      </div>
+      <div class="numpad">
+        <button class="np" onclick="np('1')">1</button>
+        <button class="np" onclick="np('2')">2</button>
+        <button class="np" onclick="np('3')">3</button>
+        <button class="np" onclick="np('4')">4</button>
+        <button class="np" onclick="np('5')">5</button>
+        <button class="np" onclick="np('6')">6</button>
+        <button class="np" onclick="np('7')">7</button>
+        <button class="np" onclick="np('8')">8</button>
+        <button class="np" onclick="np('9')">9</button>
+        <button class="np clr" onclick="np('C')">クリア</button>
+        <button class="np" onclick="np('0')">0</button>
+        <button class="np del" onclick="np('DEL')">&#x232B;</button>
+      </div>
+      <div id="judgment-wrap"></div>
+    </div>
+  </div>
+
+  <div class="tabbar">
+    <div class="tab active" id="tab-flow" onclick="switchTab('flow')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+      引受チェック
+    </div>
+    <div class="tab" id="tab-fx" onclick="switchTab('fx')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+      円/ドル換算
+    </div>
+  </div>
+</div>
+<script>
+/* ===== OPENING ===== */
+function startApp(){
+  playAnthem();
+  var op=document.getElementById('opening');
+  op.classList.add('hide');
+  setTimeout(function(){op.style.display='none';},700);
+}
+
+/* 元の国際小包引受条件検索アプリと同じ音源 */
+var _actx=null, _oscs=[];
+function _initAudio(){
+  if(!_actx) _actx=new(window.AudioContext||window.webkitAudioContext)();
+  if(_actx.state==='suspended') _actx.resume();
+}
+function _stopAll(){
+  _oscs.forEach(function(o){try{o.stop();}catch(e){}});
+  _oscs=[];
+}
+function _playTone(freq,duration,delay){
+  _initAudio();
+  var osc=_actx.createOscillator();
+  var gain=_actx.createGain();
+  osc.type='square';
+  osc.frequency.value=freq;
+  gain.gain.setValueAtTime(0.05,_actx.currentTime+delay);
+  gain.gain.exponentialRampToValueAtTime(0.001,_actx.currentTime+delay+duration);
+  osc.connect(gain);gain.connect(_actx.destination);
+  osc.start(_actx.currentTime+delay);
+  osc.stop(_actx.currentTime+delay+duration);
+  _oscs.push(osc);
+}
+function playAnthem(){
+  _stopAll();
+  _initAudio();
+  /* 元アプリ playUSAAnthem() の音符データをそのまま使用 */
+  var notes=[
+    {f:392,d:0.3},{f:329.6,d:0.15},{f:261.6,d:0.45},
+    {f:329.6,d:0.3},{f:392,d:0.3},{f:523.3,d:0.6},
+    {f:659.3,d:0.3},{f:587.3,d:0.15},{f:523.3,d:0.3},
+    {f:329.6,d:0.3},{f:370,d:0.3},{f:392,d:0.6},
+    {f:392,d:0.15},{f:392,d:0.15},{f:659.3,d:0.45},
+    {f:587.3,d:0.15},{f:523.3,d:0.3},{f:493.9,d:0.3},
+    {f:440,d:0.3},{f:493.9,d:0.3},{f:523.3,d:0.6}
+  ];
+  var t=0;
+  notes.forEach(function(n){
+    if(n.f>0) _playTone(n.f,n.d*0.9,t);
+    t+=n.d;
+  });
+}
+async function fetchRate(){
+  var dot=document.getElementById('rdot'),chip=document.getElementById('chipval');
+  dot.className='rate-dot loading';chip.textContent='取得中';
+  try{
+    var r=await fetch('https://open.er-api.com/v6/latest/USD');
+    var d=await r.json();
+    if(d.result!=='success')throw new Error('fail');
+    var rate=Math.round(d.rates.JPY*10)/10;
+    currentRate=rate;
+    dot.className='rate-dot ok';chip.textContent=rate.toFixed(1);
+    document.getElementById('rate-input').value=rate.toFixed(1);
+    var now=new Date();
+    var hh=now.getHours().toString().padStart(2,'0');
+    var mm=now.getMinutes().toString().padStart(2,'0');
+    document.getElementById('rate-updated').textContent='取得時刻 '+hh+':'+mm+'\u3000タップで再取得';
+    updateThresholds();calcFX();
+  }catch(e){
+    dot.className='rate-dot err';chip.textContent='エラー';
+    document.getElementById('rate-updated').textContent='取得失敗。タップで再試行。';
+  }
+}
+document.getElementById('rate-input').addEventListener('input',function(){
+  currentRate=parseFloat(this.value)||0;
+  document.getElementById('chipval').textContent=currentRate?currentRate.toFixed(1):'---';
+  document.getElementById('rdot').className='rate-dot'+(currentRate?' ok':'');
+  updateThresholds();calcFX();
+});
+function updateThresholds(){
+  var r=currentRate;
+  document.getElementById('thr100').textContent=r?Math.round(100*r).toLocaleString():'—';
+  document.getElementById('thr800').textContent=r?Math.round(800*r).toLocaleString():'—';
+}
+var fxDir='jpy',amtStr='';
+function setDir(d){
+  fxDir=d;amtStr='';
+  document.getElementById('dir-jpy').classList.toggle('active',d==='jpy');
+  document.getElementById('dir-usd').classList.toggle('active',d==='usd');
+  document.getElementById('dir-label').textContent=d==='jpy'?'円を入力':'ドルを入力';
+  document.getElementById('res-unit').textContent=d==='jpy'?'ドル':'円';
+  document.getElementById('res-label').textContent=d==='jpy'?'ドル換算':'円換算';
+  document.getElementById('amount-wrap').classList.remove('has-value');
+  renderAmt();calcFX();
+}
+function np(k){
+  if(k==='C'){amtStr='';}
+  else if(k==='DEL'){amtStr=amtStr.slice(0,-1);}
+  else if(k==='.'&&amtStr.includes('.')){}
+  else if(amtStr.length<10){amtStr+=k;}
+  renderAmt();calcFX();
+}
+function renderAmt(){
+  var el=document.getElementById('amount-disp');
+  var wrap=document.getElementById('amount-wrap');
+  if(!amtStr||amtStr==='0'){el.textContent='0';el.classList.add('empty');wrap.classList.remove('has-value');}
+  else{el.textContent=parseFloat(amtStr).toLocaleString('ja-JP',{maximumFractionDigits:2});el.classList.remove('empty');wrap.classList.add('has-value');}
+}
+function calcFX(){
+  var r=currentRate,amt=parseFloat(amtStr)||0,resEl=document.getElementById('res-amount'),usd=0;
+  if(!r||!amt){resEl.textContent='—';updateJudgment(0);return;}
+  if(fxDir==='jpy'){usd=amt/r;resEl.textContent=usd.toFixed(2);}
+  else{usd=amt;resEl.textContent=Math.round(amt*r).toLocaleString();}
+  updateJudgment(usd);
+}
+function updateJudgment(usd){
+  var wrap=document.getElementById('judgment-wrap');
+  if(!usd){wrap.innerHTML='';return;}
+  var cls,label,badge;
+  if(usd<=100){cls='under';label='100ドル以下';badge='免税対象・全局OK';}
+  else if(usd<=800){cls='mid';label='100〜800ドル';badge='Zonos事前支払い必要';}
+  else{cls='over';label='800ドル超';badge='事前支払い不要・指定局のみ';}
+  wrap.innerHTML='<div class="jrow '+cls+'"><span class="jlabel '+cls+'">'+label+'</span><span class="jbadge '+cls+'">'+badge+'</span></div>';
+}
+function switchTab(t){
+  ['flow','fx'].forEach(function(id){
+    document.getElementById('screen-'+id).classList.toggle('active',id===t);
+    document.getElementById('tab-'+id).classList.toggle('active',id===t);
+  });
+}
+var steps=[
+  {id:'q1',q:'書類・はがき・印刷物・EMS書類ですか？',sub:'内容品の価格は問いません。',yes:'ok_all',no:'q2'},
+  {id:'q2',q:'100ドル以下の個人間贈答品ですか？',sub:'フリマ・ネット販売の荷物は「販売品」扱いです。',yes:'ok_all',no:'q3'},
+  {id:'q3',q:'内容品価格が800ドルを超えますか？',sub:'申告価格をご確認ください。',yes:'ok_800over',no:'q4'},
+  {id:'q4',q:'Zonosアプリで関税の事前支払いは完了していますか？',sub:'お客さまご自身のスマホで操作（局タブレット不可）。',yes:'q5',no:'need_zonos'},
+  {id:'q5',q:'ラベルに「DDP」の表示はありますか？',sub:'「DDP-13桁の申告番号」の表示を確認してください。',yes:'ok_steps',no:'no_ddp'}
+];
+var results={
+  ok_all:{type:'ok',badge:'引受OK（全局）',title:'そのままお受けできます',body:'特別な手続きは不要です。すべての郵便局でお受けいただけます。'},
+  ok_800over:{type:'warn',badge:'引受OK（指定局のみ）',title:'指定郵便局でお受けください',body:'800ドル超のため関税事前支払いは不要です。ただし指定郵便局のみでの受付です。'},
+  ok_steps:{type:'ok',badge:'引受OK（指定局のみ）',title:'条件が揃っています',body:'指定郵便局でお受けできます。'},
+  need_zonos:{type:'steps',badge:'事前支払いが必要',title:'Zonosアプリでの手続きをご案内ください',
+    steps:['お客さまのスマホに「Zonos Prepay」アプリをインストール','アプリで関税を事前支払い（Zonos社の利用料金が別途かかります）','支払い完了後、ラベルに「DDP-13桁の申告番号」が表示されます','表示を確認後、指定郵便局で改めて差し出してください'],
+    note:'アプリ操作の質問はZonos社へ。局のタブレットでは利用できません。'},
+  no_ddp:{type:'steps',badge:'手書き対応が必要',title:'DDPの手書き記載をご案内ください',
+    steps:['宛名ラベルに「DDP」と手書きで記載していただきます','記載後、指定郵便局でお受けできます'],
+    note:'支払い済みにもかかわらず表示がない場合はこの対応でOKです。'}
+};
+var current='q1',hist=[],totalSteps=steps.length;
+function getStep(id){return steps.find(function(s){return s.id===id;});}
+function renderProgress(){
+  var bar=document.getElementById('progress');bar.innerHTML='';
+  var idx=steps.findIndex(function(s){return s.id===current;});
+  for(var i=0;i<totalSteps;i++){
+    var d=document.createElement('div');
+    d.className='pip'+(i<hist.length?' done':i===hist.length&&idx>=0?' active':'');
+    bar.appendChild(d);
+  }
+}
+function renderHistory(){
+  var h=document.getElementById('history-wrap');
+  if(!hist.length){h.innerHTML='';return;}
+  h.innerHTML='<div class="hlist">'+hist.map(function(r){
+    return '<div class="hrow"><span class="hq">'+r.q+'</span><span class="ha '+(r.ans==='はい'?'yes':'no')+'">'+r.ans+'</span></div>';
+  }).join('')+'</div>';
+}
+function renderMain(){
+  var m=document.getElementById('flow-main');
+  var step=getStep(current);
+  if(!step){
+    var r=results[current];if(!r){m.innerHTML='';return;}
+    var html='<div class="rcard '+r.type+'"><div class="rbadge '+r.type+'">'+r.badge+'</div><div class="rtitle '+r.type+'">'+r.title+'</div>';
+    if(r.body)html+='<div class="rbody">'+r.body+'</div>';
+    if(r.steps)r.steps.forEach(function(s,i){html+='<div class="srow"><div class="snum">'+(i+1)+'</div><div class="stext">'+s+'</div></div>';});
+    if(r.note)html+='<div class="rnote">'+r.note+'</div>';
+    html+='</div><button class="reset-btn" onclick="reset()">最初からやり直す</button>';
+    m.innerHTML=html;return;
+  }
+  var si=steps.findIndex(function(s){return s.id===current;})+1;
+  m.innerHTML='<div class="q-card"><div class="q-step">質問 '+si+' / '+totalSteps+'</div><div class="q-text">'+step.q+'</div><div class="q-sub">'+step.sub+'</div></div>'
+    +'<div class="btn-row"><button class="btn btn-yes" onclick="answer(\'yes\')">はい</button><button class="btn btn-no" onclick="answer(\'no\')">いいえ</button></div>';
+}
+function answer(ans){
+  var step=getStep(current);if(!step)return;
+  hist.push({q:step.q,ans:ans==='yes'?'はい':'いいえ'});
+  current=ans==='yes'?step.yes:step.no;
+  renderProgress();renderHistory();renderMain();
+}
+function reset(){current='q1';hist=[];renderProgress();renderHistory();renderMain();}
+renderProgress();renderMain();
+fetchRate();
+</script>
+</body>
+</html>
